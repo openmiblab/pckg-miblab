@@ -192,7 +192,7 @@ class Report(pl.Document):
         figure(self, file, width, caption, clearpage)
 
 
-    def table(self, file, cwidth=None, caption=None, clearpage=False):
+    def table(self, file, cwidth=None, caption=None, clearpage=False, align=None):
         """Add a table to the report.
         
         The table is created from a csv file. The first row is used as the header.
@@ -202,7 +202,7 @@ class Report(pl.Document):
             cwidth (str, optional): Column width. Defaults to None (automaticaly chosen).
             caption (str, optional): Caption for the table. Defaults to None.
         """
-        table(self, file, cwidth, caption, clearpage)
+        table(self, file, cwidth, caption, clearpage, align)
 
 
     def build(self):
@@ -349,7 +349,7 @@ def subsection(doc, title, clearpage=False):
     doc.append(pl.Subsection(title)) 
 
 
-def figure(doc, file, width='6in', caption=None, clearpage=False):
+def figure(doc, file, width=None, caption=None, clearpage=False):
     """Add a figure to the report.
 
     Args:
@@ -358,6 +358,8 @@ def figure(doc, file, width='6in', caption=None, clearpage=False):
         width (str, optional): Figure width. Defaults to '6in'.
         caption (str, optional): Caption for the figure. Defaults to None.
     """
+    if width is None:
+        width = NoEscape(r'0.95\textwidth')
     if not os.path.exists(file):
         raise ValueError(
             f"Cannot insert figure.\n"
@@ -366,12 +368,13 @@ def figure(doc, file, width='6in', caption=None, clearpage=False):
     if clearpage:
         doc.append(NoEscape('\\clearpage'))
     with doc.create(pl.Figure(position='H')) as pic:
-        pic.add_image(file, width=NoEscape(r'0.95\textwidth'))
+
+        pic.add_image(file, width=width)
         if caption is not None:
             pic.add_caption(caption)
 
 
-def table(doc, file, cwidth=None, caption=None, clearpage=False):
+def table(doc, file, cwidth=None, caption=None, clearpage=False, align=None):
     """Add a table to the report.
     
     The table is created from a csv file. The first row is used as the header.
@@ -400,7 +403,10 @@ def table(doc, file, cwidth=None, caption=None, clearpage=False):
 
     cols = len(data[0]) - 1
     if cwidth is None:
-        format = 'r' + 'c'*cols
+        if align=='l':
+            format = 'l' + 'l'*cols
+        else:
+            format = 'r' + 'c'*cols
     else:
         format = '|p{'+str(cwidth)+'cm}|'+('p{'+str(cwidth)+'cm}|')*cols
 
